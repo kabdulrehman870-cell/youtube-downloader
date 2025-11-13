@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌐 Internet Downloader</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --primary: #00ffe0;
+            --secondary: #0084ff;
+            --background: #0a0a0a;
+            --surface: rgba(255, 255, 255, 0.05);
+            --text: #ffffff;
+            --text-secondary: #b0b0b0;
+            --error: #ff6b6b;
+            --success: #51cf66;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ============================================
+           BODY & LAYOUT
+           ============================================ */
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 255, 224, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(0, 132, 255, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ============================================
+           HEADER
+           ============================================ */
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-align: center;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            z-index: 1;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        /* ============================================
+           MAIN CONTAINER
+           ============================================ */
+        .container {
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        /* ============================================
+           FORM STYLING
+           ============================================ */
+        form {
+            background: var(--surface);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 255, 224, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        form:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 255, 224, 0.25);
+        }
+
+        /* ============================================
+           INPUT FIELDS
+           ============================================ */
+        input[type="url"],
+        select {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="url"]:focus,
+        select:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 0 4px rgba(0, 255, 224, 0.1);
+        }
+
+        input[type="url"]::placeholder {
+            color: var(--text-secondary);
+        }
+
+        /* ============================================
+           CUSTOM SELECT DROPDOWN
+           ============================================ */
+        .custom-select {
+            position: relative;
+            width: 100%;
+            margin-bottom: 1.25rem;
+        }
+
+        .select-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .select-selected {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem 1rem 3.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .select-selected:hover {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .select-selected.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(0, 255, 224, 0.1);
+        }
+
+        .select-arrow {
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid var(--text);
+            transition: transform 0.3s ease;
+        }
+
+        .select-arrow.active {
+            transform: rotate(180deg);
+        }
+
+        .select-items {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 46, 0.98);
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 10;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .select-items.active {
+            max-height: 300px;
+            opacity: 1;
+        }
+
+        .select-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .select-item:hover {
+            background: rgba(0, 255, 224, 0.1);
+            color: var(--primary);
+        }
+
+        .select-item svg {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        /* ============================================
+           STANDARD SELECT (Format Dropdown)
+           ============================================ */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1.25rem center;
+            padding-right: 3rem;
+            cursor: pointer;
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: var(--text);
+            padding: 0.5rem;
+        }
+
+        /* ============================================
+           SUBMIT BUTTON
+           ============================================ */
+        button[type="submit"] {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 255, 224, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button[type="submit"]::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button[type="submit"]:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button[type="submit"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 255, 224, 0.5);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+        }
+
+        button[type="submit"]:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ============================================
+           LOADING INDICATOR
+           ============================================ */
+        #loading {
+            text-align: center;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: var(--surface);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 1rem;
+            border: 4px solid rgba(0, 255, 224, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        #loading p {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* ============================================
+           FLASH MESSAGES
+           ============================================ */
+        .message {
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            border-radius: 12px;
+            font-weight: 500;
+            animation: slideInDown 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.error {
+            background: rgba(255, 107, 107, 0.1);
+            border: 2px solid var(--error);
+            color: var(--error);
+        }
+
+        .message.success {
+            background: rgba(81, 207, 102, 0.1);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .footer a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer a:hover {
+            color: var(--secondary);
+        }
+
+        /* ============================================
+           ANIMATIONS
+           ============================================ */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN
+           ============================================ */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            form {
+                padding: 1.5rem;
+            }
+
+            input[type="url"],
+            select,
+            .select-selected {
+                padding: 0.875rem 1rem;
+                font-size: 0.95rem;
+            }
+
+            .select-selected {
+                padding-left: 3rem;
+            }
+
+            button[type="submit"] {
+                padding: 0.875rem;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .container {
+                padding: 0 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main heading -->
+    <h1>🌐 Internet Downloader</h1>
+
+    <!-- Main container -->
+    <div class="container">
+        <!-- Flash messages (server-side feedback) -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message {% if '❌' in message or '⚠️' in message %}error{% else %}success{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Download form -->
+        <form action="/download" method="POST" onsubmit="return showLoading()">
+            <!-- URL Input -->
+            <input 
+                type="url" 
+                name="url" 
+                id="urlInput"
+                placeholder="📎 Paste video URL here..." 
+                required 
+                autocomplete="off"
+            >
+
+            <!-- Custom Platform Selector -->
+            <div class="custom-select">
+                <!-- Current platform icon -->
+                <svg class="select-icon" id="currentIcon" viewBox="0 0 24 24" fill="#FF0000">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+
+                <!-- Selected display -->
+                <div class="select-selected" id="selectSelected">
+                    <span>YouTube</span>
+                    <div class="select-arrow" id="selectArrow"></div>
+                </div>
+
+                <!-- Dropdown options -->
+                <div class="select-items" id="selectItems">
+                    <!-- YouTube -->
+                    <div class="select-item" data-value="youtube">
+                        <svg viewBox="0 0 24 24" fill="#FF0000">
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                        YouTube
+                    </div>
+
+                    <!-- Instagram -->
+                    <div class="select-item" data-value="instagram">
+                        <svg viewBox="0 0 24 24">
+                            <defs>
+                                <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#FFD521"/>
+                                    <stop offset="50%" style="stop-color:#F50057"/>
+                                    <stop offset="100%" style="stop-color:#833AB4"/>
+                                </linearGradient>
+                            </defs>
+                            <path fill="url(#instagram-gradient)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+                        </svg>
+                        Instagram
+                    </div>
+
+                    <!-- TikTok -->
+                    <div class="select-item" data-value="tiktok">
+                        <svg viewBox="0 0 24 24">
+                            <defs>
+                                <linearGradient id="tiktok-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#00f2ea"/>
+                                    <stop offset="100%" style="stop-color:#ff0050"/>
+                                </linearGradient>
+                            </defs>
+                            <path fill="url(#tiktok-gradient)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                        </svg>
+                        TikTok
+                    </div>
+
+                    <!-- Facebook -->
+                    <div class="select-item" data-value="facebook">
+                        <svg viewBox="0 0 24 24" fill="#1877F2">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                        Facebook
+                    </div>
+
+                    <!-- Twitter/X -->
+                    <div class="select-item" data-value="twitter">
+                        <svg viewBox="0 0 24 24" fill="#fff">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                        Twitter
+                    </div>
+                </div>
+
+                <!-- Hidden input for form submission -->
+                <input type="hidden" name="platform" id="platformInput" value="youtube" />
+            </div>
+
+            <!-- Format Selector -->
+            <select name="format" id="formatSelect" required>
+                <option value="mp4">🎥 Video (MP4)</option>
+                <option value="mp3">🎵 Audio (MP3)</option>
+            </select>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submitBtn">⬇️ Download</button>
+        </form>
+
+        <!-- Loading indicator -->
+        <div id="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>⏳ Downloading... Please wait</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Supports YouTube, Instagram, TikTok, Facebook & Twitter</p>
+        <p style="margin-top: 0.5rem; font-size: 0.85rem;">
+            Made with ❤️ | <a href="https://github.com" target="_blank">GitHub</a>
+        </p>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // ============================================
+        // CUSTOM DROPDOWN FUNCTIONALITY
+        // ============================================
+        const selectSelected = document.getElementById('selectSelected');
+        const selectItems = document.getElementById('selectItems');
+        const selectArrow = document.getElementById('selectArrow');
+        const platformInput = document.getElementById('platformInput');
+        const currentIcon = document.getElementById('currentIcon');
+
+        // Platform icons (SVG paths)
+        const platformIcons = {
+            youtube: '<path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FF0000"/>',
+            
+            instagram: '<defs><linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#FFD521"/><stop offset="50%" style="stop-color:#F50057"/><stop offset="100%" style="stop-color:#833AB4"/></linearGradient></defs><path fill="url(#ig-grad)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>',
+            
+            tiktok: '<defs><linearGradient id="tt-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#00f2ea"/><stop offset="100%" style="stop-color:#ff0050"/></linearGradient></defs><path fill="url(#tt-grad)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>',
+            
+            facebook: '<path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>',
+            
+            twitter: '<path fill="#fff" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>'
+        };
+
+        // Toggle dropdown
+        selectSelected.addEventListener('click', function(e) {
+            e.stopPropagation();
+            selectItems.classList.toggle('active');
+            selectArrow.classList.toggle('active');
+            selectSelected.classList.toggle('active');
+        });
+
+        // Select platform
+        document.querySelectorAll('.select-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const value = this.getAttribute('data-value');
+                const text = this.textContent.trim();
+                
+                // Update display text
+                selectSelected.querySelector('span').textContent = text;
+                
+                // Update hidden input
+                platformInput.value = value;
+                
+                // Update icon
+                currentIcon.innerHTML = platformIcons[value];
+                
+                // Close dropdown
+                selectItems.classList.remove('active');
+                selectArrow.classList.remove('active');
+                selectSelected.classList.remove('active');
+            });
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.custom-select')) {
+                selectItems.classList.remove('active');
+                selectArrow.classList.remove('active');
+                selectSelected.classList.remove('active');
+            }
+        });
+
+        // ============================================
+        // FORM SUBMISSION & LOADING STATE
+        // ============================================
+        function showLoading() {
+            const loading = document.getElementById('loading');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // Show loading indicator
+            loading.style.display = 'block';
+            
+            // Disable submit button
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Processing...';
+            
+            // Auto-hide after 5 seconds (in case of file download)
+            setTimeout(() => {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.textContent = '⬇️ Download';
+            }, 5000);
+            
+            return true; // Allow form submission
+        }
+
+        // ============================================
+        // AUTO-HIDE FLASH MESSAGES
+        // ============================================
+        const messages = document.querySelectorAll('.message');
+        if (messages.length > 0) {
+            setTimeout(() => {
+                messages.forEach(msg => {
+                    msg.style.opacity = '0';
+                    msg.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => msg.remove(), 500);
+                });
+            }, 5000); // Hide after 5 seconds
+        }
+
+        // ============================================
+        // URL INPUT VALIDATION
+        // ============================================
+        const urlInput = document.getElementById('urlInput');
+        
+        urlInput.addEventListener('input', function() {
+            const url = this.value.trim();
+            
+            // Auto-detect platform from URL
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                setPlatform('youtube');
+            } else if (url.includes('instagram.com')) {
+                setPlatform('instagram');
+            } else if (url.includes('tiktok.com')) {
+                setPlatform('tiktok');
+            } else if (url.includes('facebook.com') || url.includes('fb.watch')) {
+                setPlatform('facebook');
+            } else if (url.includes('twitter.com') || url.includes('x.com')) {
+                setPlatform('twitter');
+            }
+        });
+
+        function setPlatform(platform) {
+            platformInput.value = platform;
+            currentIcon.innerHTML = platformIcons[platform];
+            
+            // Update display text
+            const platformNames = {
+                youtube: 'YouTube',
+                instagram: 'Instagram',
+                tiktok: 'TikTok',
+                facebook: 'Facebook',
+                twitter: 'Twitter'
+            };
+            selectSelected.querySelector('span').textContent = platformNames[platform];
+        }
+
+        // ============================================
+        // KEYBOARD SHORTCUTS
+        // ============================================
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + V - Focus URL input
+            if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+                if (document.activeElement !== urlInput) {
+                    setTimeout(() => urlInput.focus(), 10);
+                }
+            }
+            
+            // Enter in URL input - Auto-submit
+            if (e.key === 'Enter' && document.activeElement === urlInput) {
+                if (urlInput.value.trim()) {
+                    document.querySelector('form').submit();
+                }
+            }
+        });
+
+        // ============================================
+        // CONSOLE WELCOME MESSAGE
+        // ============================================
+        console.log('%c🌐 Internet Downloader', 'font-size: 24px; font-weight: bold; color: #00ffe0;');
+        console.log('%cSupporting YouTube, Instagram, TikTok, Facebook & Twitter', 'font-size: 14px; color: #b0b0b0;');
+        console.log('%cVersion 1.0', 'font-size: 12px; color: #666;');
+    </script>
+</body>
+</html>
